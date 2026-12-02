@@ -33,6 +33,7 @@ from .measures import (
 )
 from .monitor import DriftReport, FeatureDrift, Policy, assess, check
 from .multivariate import energy_distance, energy_test, standardise
+from .seasonal import SeasonalBaseline, SeasonalDetector
 from .sequential import Cusum, MixtureSPRT, cusum_arl, mixture_log_lr
 from .sketch import QuantileSketch
 from .state import Alert, StateStore
@@ -46,6 +47,6 @@ __all__ = [
     "kolmogorov_sf", "psi_noise_floor", "psi_pvalue", "two_proportion_p", "bh_adjust", "binomial_sf", "range_exceed_p", "quantile_edges",
     "Baseline", "NumericBaseline", "CategoricalBaseline", "fit_numeric", "fit_categorical", "infer_kind",
     "Policy", "FeatureDrift", "DriftReport", "check", "assess", "read_rows",
-    "energy_distance", "energy_test", "standardise", "QuantileSketch", "MixtureSPRT", "Cusum", "cusum_arl", "mixture_log_lr", "StateStore", "Alert", "Evaluation", "evaluate",
+    "energy_distance", "energy_test", "standardise", "SeasonalBaseline", "SeasonalDetector", "QuantileSketch", "MixtureSPRT", "Cusum", "cusum_arl", "mixture_log_lr", "StateStore", "Alert", "Evaluation", "evaluate",
     "PageHinkley", "DDM", "EWMA", "scan", "first_alert", "WindowResult", "features", "dominant_script", "vocabulary", "__version__",
 ]
