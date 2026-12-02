@@ -86,6 +86,9 @@ st.observe("latency", batch)             # after a crash, st.offset("latency") s
 - `drift_watch/sketch.py`: compactor sketch. Every compaction adds its weight to a running worst case bound, so the guarantee is checked against brute force in the tests, including sorted, reversed and heavily tied input and a skewed merge tree. The bound is conservative: in `benchmarks/bench_sketch.py` the observed rank error was 5 to 20 times smaller than the proven bound.
 - `drift_watch/sequential.py`: mixture SPRT (closed form checked against numerical integration, false alarm rate checked by seeded simulation with continuous peeking) and CUSUM, with a numerical average run length (Brook and Evans) checked against tabulated values and simulation.
 - `drift_watch/state.py`: durable per stream state with alert cooldown. A SIGKILL test kills a worker repeatedly mid ingestion and requires the final state to equal an uninterrupted run exactly.
+- `drift_watch/multivariate.py`: `energy_test(x, y)` is a multivariate two sample test (energy distance, permutation p value, seeded). It sees a correlation flip that per feature tests miss; the false positive rate under the null is checked by seeded simulation.
+- `drift_watch/seasonal.py`: `SeasonalBaseline(period)` and `SeasonalDetector` standardise each value against its own position in the cycle before the sequential test.
+- `drift_watch/triage.py`: `triage(alerts)` merges repeats, groups streams into incidents, and sets severity from the alert's e value.
 - `drift_watch/evaluate.py` and `python -m drift_watch evaluate --detector mixture|cusum|page-hinkley|ewma --shift 1.0`: replay simulated streams with a known change point and report false alarm streams and detection delay.
 
 ## Command line
