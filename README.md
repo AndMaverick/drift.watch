@@ -122,7 +122,7 @@ Including simulation checks of the p value calibration, the noise floor and the 
 
 **Related repositories:** [eval.forge](https://github.com/AndMaverick/eval.forge) asks whether a score change is real before you ship. [mao-framework](https://github.com/AndMaverick/mao-framework) has a smaller module, `mao.assure`, with drift statistics and an incident register.
 
-MIT licensed. Built by [AndMaverick LLC](https://www.andmaverick.com).
+Proprietary software of AndMaverick LLC; the original public baseline remains available under the MIT License (see LICENSE, LICENSE-MIT and NOTICE.md). Built by [AndMaverick LLC](https://www.andmaverick.com).
 
 ---
 
