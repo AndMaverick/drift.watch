@@ -14,6 +14,7 @@ New work (2026-12-02):
 - 6265466 durable state with crash recovery.
 - ad217fe evaluate CLI, exports, benchmark, README.
 - 5874bea lint and typing.
+- c2ae7b3 STATUS, CHANGELOG, EVOLUTION.
 
 ## 2. Defects and corrections
 
@@ -40,7 +41,7 @@ Mixture test history weighting, O(sketch) state writes, single writer lock, no p
 ## 6. Reproduction
 
 ```
-python -m pytest -q tests                      # 85 passed in 15.8 to 19.1 s
+python -m pytest -q tests                      # 85 passed in 14.9 to 19.1 s
 python benchmarks/bench_sketch.py              # figures in STATUS.md
 python -m drift_watch evaluate --detector mixture --shift 1.0 --streams 300 --seed 7
 python -m coverage run --source=drift_watch -m pytest -q tests && python -m coverage report   # 97%

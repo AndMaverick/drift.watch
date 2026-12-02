@@ -7,7 +7,7 @@ Measured on 2026-12-02 in the development container (2 shared CPUs, other jobs r
 | Product source (`git ls-files 'drift_watch/*.py'`) | 1,600 physical lines, 1,359 non-blank |
 | Test source (`git ls-files 'tests/*.py'`) | 894 physical lines, 751 non-blank |
 | Tests | 85 collected, 85 passed, 0 failed (66 original plus 19 new) |
-| Duration | 15.8 to 19.1 s per full run, load average 1.3 (`uptime` at start of the run) |
+| Duration | 14.9 to 19.1 s per full run, load average 0.87 at the final run (`uptime`) |
 | Coverage (`coverage run --source=drift_watch`) | 97% total; sketch 95%, sequential 97%, state 94%, evaluate 100% |
 | Lint and types | `ruff check` clean, `mypy --strict drift_watch` clean |
 
