@@ -7,7 +7,7 @@ from drift_watch.multivariate import energy_distance, energy_test, standardise
 
 
 def brute(x, y):
-    d = lambda a, b: sum((p - q) ** 2 for p, q in zip(a, b)) ** 0.5  # noqa: E731
+    d = lambda a, b: sum((p - q) ** 2 for p, q in zip(a, b, strict=True)) ** 0.5  # noqa: E731
     xy = sum(d(a, b) for a in x for b in y) / (len(x) * len(y))
     xx = sum(d(a, b) for a in x for b in x) / len(x) ** 2
     yy = sum(d(a, b) for a in y for b in y) / len(y) ** 2

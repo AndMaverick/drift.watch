@@ -9,8 +9,10 @@ stream are counted as suppressed instead of recorded.
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import threading
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -21,10 +23,12 @@ from .sketch import QuantileSketch
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS streams(
   name TEXT PRIMARY KEY, offset INTEGER NOT NULL, sketch TEXT NOT NULL, test TEXT NOT NULL,
-  last_alert INTEGER, suppressed INTEGER NOT NULL DEFAULT 0, config TEXT NOT NULL);
+  last_alert INTEGER, suppressed INTEGER NOT NULL DEFAULT 0, config TEXT NOT NULL, updated_at REAL);
 CREATE TABLE IF NOT EXISTS alerts(
   id INTEGER PRIMARY KEY AUTOINCREMENT, stream TEXT NOT NULL, at_offset INTEGER NOT NULL, e_value REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS alerts_by_stream ON alerts(stream, at_offset);
 """
+SCHEMA_VERSION = 2  # 1 was never released; 0 is the first release (no version stored, no updated_at column, no alert index); 2: this layout
 
 
 @dataclass(frozen=True)
@@ -41,7 +45,31 @@ class StateStore:
         self._db = sqlite3.connect(path, timeout=busy_ms / 1000, check_same_thread=False, isolation_level=None)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=FULL")
-        self._db.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring the file to ``SCHEMA_VERSION``. Everything happens in one transaction, so a crash leaves the old version intact."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                version = self._db.execute("PRAGMA user_version").fetchone()[0]
+                if version > SCHEMA_VERSION:
+                    raise RuntimeError(f"database schema {version} is newer than this code understands ({SCHEMA_VERSION})")
+                existing = {r[1] for r in self._db.execute("PRAGMA table_info(streams)")}
+                if existing and "updated_at" not in existing:
+                    self._db.execute("ALTER TABLE streams ADD COLUMN updated_at REAL")
+                for stmt in SCHEMA.split(";"):
+                    if stmt.strip():
+                        self._db.execute(stmt)
+                self._db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def schema_version(self) -> int:
+        with self._lock:
+            return int(self._db.execute("PRAGMA user_version").fetchone()[0])
 
     def close(self) -> None:
         with self._lock:
@@ -78,23 +106,21 @@ class StateStore:
         """Apply a batch atomically. Returns the alerts recorded (not the suppressed ones)."""
         vals = [float(v) for v in values]
         with self._lock:
-            offset, sketch, test, last, supp, cfg = self._load(name)
-            alerts: list[Alert] = []
-            for v in vals:
-                offset += 1
-                sketch.update(v)
-                e_before_reset = None
-                if test.update(v):
-                    e_before_reset = test.threshold
-                    if last is not None and offset - last <= cfg["cooldown"]:
-                        supp += 1
-                    else:
-                        alerts.append(Alert(name, offset, 2.718281828459045 ** e_before_reset))
-                        last = offset
-            self._db.execute("BEGIN IMMEDIATE")
+            self._db.execute("BEGIN IMMEDIATE")  # take the write lock before reading, so writers in other processes cannot interleave
             try:
-                self._db.execute("UPDATE streams SET offset=?, sketch=?, test=?, last_alert=?, suppressed=? WHERE name=?",
-                                 (offset, sketch.to_json(), json.dumps({"n": test.n, "s": test.s}), last, supp, name))
+                offset, sketch, test, last, supp, cfg = self._load(name)
+                alerts: list[Alert] = []
+                for v in vals:
+                    offset += 1
+                    sketch.update(v)
+                    if test.update(v):
+                        if last is not None and offset - last <= cfg["cooldown"]:
+                            supp += 1
+                        else:
+                            alerts.append(Alert(name, offset, math.exp(test.threshold)))
+                            last = offset
+                self._db.execute("UPDATE streams SET offset=?, sketch=?, test=?, last_alert=?, suppressed=?, updated_at=? WHERE name=?",
+                                 (offset, sketch.to_json(), json.dumps({"n": test.n, "s": test.s}), last, supp, time.time(), name))
                 self._db.executemany("INSERT INTO alerts(stream, at_offset, e_value) VALUES(?,?,?)",
                                      [(a.stream, a.at_offset, a.e_value) for a in alerts])
                 self._db.execute("COMMIT")

@@ -105,3 +105,88 @@ def test_cooldown_suppresses_repeat_alerts(tmp_path):
     st.observe("s", [3.0] * 400)
     assert len(st.alerts("s")) == 1
     assert st.suppressed("s") >= 1
+
+
+WRITER = r"""
+import sys
+from drift_watch.state import StateStore
+st = StateStore(sys.argv[1])
+st.create("shared", 0.0, 1.0, k=16, seed=1)
+base = int(sys.argv[2])
+for i in range(150):
+    st.observe("shared", [base + i * 0.001] * 5)
+"""
+
+
+def test_multi_process_writers_to_one_stream_lose_nothing(tmp_path):
+    db = str(tmp_path / "mp.db")
+    StateStore(db).create("shared", 0.0, 1.0, k=16, seed=1)
+    procs = [subprocess.Popen([sys.executable, "-c", WRITER, db, str(b)], env={**os.environ, "PYTHONPATH": os.getcwd()}) for b in range(4)]
+    assert all(p.wait(timeout=120) == 0 for p in procs)
+    st = StateStore(db)
+    assert st.offset("shared") == 4 * 150 * 5
+    sk = st.sketch("shared")
+    assert sk.n == 4 * 150 * 5
+    assert sum((1 << h) * len(b) for h, b in enumerate(sk.levels)) == sk.n
+
+
+OLD_COMMIT = "78831e7"
+OLD_WRITER = r"""
+import random, sys
+from drift_watch.state import StateStore
+st = StateStore(sys.argv[1])
+st.create("s", 0.0, 1.0, alpha=0.01, tau=0.5, k=32, seed=4, cooldown=50)
+rng = random.Random(21)
+data = [rng.gauss(0.4 if i > 1500 else 0.0, 1.0) for i in range(3000)]
+for i in range(0, 1500, 7):
+    st.observe("s", data[i:i + 7])
+"""
+
+
+def test_upgrade_from_first_release_format(tmp_path):
+    """Create a database with the code of the first release (checked out with git archive), then open it with this code."""
+    arch = tmp_path / "old"
+    arch.mkdir()
+    tar = subprocess.run(["git", "archive", OLD_COMMIT, "drift_watch"], capture_output=True, cwd=os.getcwd())
+    if tar.returncode != 0:
+        pytest.skip(f"commit {OLD_COMMIT} not available in this checkout")
+    subprocess.run(["tar", "-x", "-C", str(arch)], input=tar.stdout, check=True)
+    db = str(tmp_path / "old.db")
+    subprocess.run([sys.executable, "-c", OLD_WRITER, db], check=True, cwd=str(arch), env={**os.environ, "PYTHONPATH": str(arch)})
+    import sqlite3
+    raw = sqlite3.connect(db)
+    assert raw.execute("PRAGMA user_version").fetchone()[0] == 0
+    assert "updated_at" not in {r[1] for r in raw.execute("PRAGMA table_info(streams)")}
+    raw.close()
+
+    st = StateStore(db)
+    assert st.schema_version() == 2
+    assert st.offset("s") == 1505
+    # the upgraded file continues exactly like a run that was never interrupted
+    rng = random.Random(21)
+    data = [rng.gauss(0.4 if i > 1500 else 0.0, 1.0) for i in range(3000)]
+    done = st.offset("s")
+    for i in range(done, 3000, 7):
+        st.observe("s", data[i:i + 7])
+    ref = StateStore(str(tmp_path / "ref.db"))
+    ref.create("s", 0.0, 1.0, alpha=0.01, tau=0.5, k=32, seed=4, cooldown=50)
+    for i in range(0, 1500, 7):
+        ref.observe("s", data[i:i + 7])
+    for i in range(ref.offset("s"), 3000, 7):
+        ref.observe("s", data[i:i + 7])
+    assert snapshot(st) == snapshot(ref)
+    st.close()
+    assert StateStore(db).schema_version() == 2  # reopening is a no-op
+
+
+def test_newer_schema_is_refused_not_damaged(tmp_path):
+    import sqlite3
+    db = str(tmp_path / "n.db")
+    StateStore(db).close()
+    raw = sqlite3.connect(db)
+    raw.execute("PRAGMA user_version=99")
+    raw.close()
+    with pytest.raises(RuntimeError):
+        StateStore(db)
+    raw = sqlite3.connect(db)
+    assert raw.execute("PRAGMA user_version").fetchone()[0] == 99
