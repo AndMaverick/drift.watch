@@ -39,6 +39,7 @@ from .sketch import QuantileSketch
 from .state import Alert, StateStore
 from .stream import DDM, EWMA, PageHinkley, WindowResult, first_alert, scan
 from .text import dominant_script, features, vocabulary
+from .triage import Incident, severity, triage
 
 __version__ = "0.3.0"
 
@@ -47,6 +48,6 @@ __all__ = [
     "kolmogorov_sf", "psi_noise_floor", "psi_pvalue", "two_proportion_p", "bh_adjust", "binomial_sf", "range_exceed_p", "quantile_edges",
     "Baseline", "NumericBaseline", "CategoricalBaseline", "fit_numeric", "fit_categorical", "infer_kind",
     "Policy", "FeatureDrift", "DriftReport", "check", "assess", "read_rows",
-    "energy_distance", "energy_test", "standardise", "SeasonalBaseline", "SeasonalDetector", "QuantileSketch", "MixtureSPRT", "Cusum", "cusum_arl", "mixture_log_lr", "StateStore", "Alert", "Evaluation", "evaluate",
+    "energy_distance", "energy_test", "standardise", "SeasonalBaseline", "SeasonalDetector", "Incident", "severity", "triage", "QuantileSketch", "MixtureSPRT", "Cusum", "cusum_arl", "mixture_log_lr", "StateStore", "Alert", "Evaluation", "evaluate",
     "PageHinkley", "DDM", "EWMA", "scan", "first_alert", "WindowResult", "features", "dominant_script", "vocabulary", "__version__",
 ]
