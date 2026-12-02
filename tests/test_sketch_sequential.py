@@ -154,3 +154,10 @@ def test_evaluate_harness_measures_delay_and_false_alarms():
     fast = evaluate(lambda: Cusum(0, 1, shift=1.5, h=5.0), streams=150, shift=1.5, seed=1)
     assert fast.detected > 0 and fast.median_delay < moved.median_delay
     assert moved.false_alarm_rate < 0.05
+
+
+def test_cli_evaluate(capsys):
+    from drift_watch.cli import main
+    assert main(["evaluate", "--detector", "cusum", "--shift", "2", "--streams", "30", "--seed", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "cusum: 30 streams" in out and "delay mean" in out

@@ -46,9 +46,28 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--window", type=int, default=200)
     sc.add_argument("--step", type=int)
     _add_policy(sc)
+    ev = sub.add_parser("evaluate", help="replay simulated streams with a known change and report false alarms and detection delay")
+    ev.add_argument("--detector", choices=["mixture", "cusum", "page-hinkley", "ewma"], default="mixture")
+    ev.add_argument("--shift", type=float, default=1.0, help="mean shift after the change, in standard deviations")
+    ev.add_argument("--streams", type=int, default=200)
+    ev.add_argument("--length", type=int, default=600)
+    ev.add_argument("--change-at", type=int, default=300)
+    ev.add_argument("--seed", type=int, default=0)
     sh = sub.add_parser("show", help="describe a saved baseline")
     sh.add_argument("baseline")
     args = ap.parse_args(argv)
+    if args.cmd == "evaluate":
+        from .evaluate import evaluate
+        from .sequential import Cusum, MixtureSPRT
+        from .stream import EWMA, PageHinkley
+
+        makers = {"mixture": lambda: MixtureSPRT(0.0, 1.0, alpha=0.01), "cusum": lambda: Cusum(0.0, 1.0, shift=max(args.shift, 0.5), h=5.0),
+                  "page-hinkley": lambda: PageHinkley.calibrated(1.0, max(args.shift, 0.5)), "ewma": lambda: EWMA(0.0, 1.0)}
+        r = evaluate(makers[args.detector], args.streams, args.length, args.change_at, args.shift, args.seed)
+        print(f"{args.detector}: {r.streams} streams, change at {r.change_at}, shift {r.shift:g} sd")
+        print(f"false alarm streams {r.false_alarm_streams} ({r.false_alarm_rate:.1%}), detected {r.detected}, missed {r.missed}, "
+              f"delay mean {r.mean_delay:.1f} median {r.median_delay:g}")
+        return 0
     try:
         if args.cmd == "fit":
             cols = [c for c in args.columns.split(",") if c] if args.columns else None

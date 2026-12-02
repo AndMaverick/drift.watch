@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drift.watch"
-version = "0.2.0"
+version = "0.3.0"
 description = "Drift detection that knows the difference between drift and sampling noise: PSI with noise floors and p-values, KS, Wasserstein, chi-square, multiple-testing control, text and LLM-prompt features, streaming change detectors, and a CLI with CI exit codes. Dependency-free Python."
 classifiers = ["Typing :: Typed", "Programming Language :: Python :: 3", "License :: OSI Approved :: MIT License"]
 keywords = ["drift", "psi", "monitoring", "mlops", "llm", "data-quality"]

@@ -31,15 +31,20 @@ from .measures import (
     wasserstein,
 )
 from .monitor import DriftReport, FeatureDrift, Policy, assess, check
+from .evaluate import Evaluation, evaluate
+from .sequential import Cusum, MixtureSPRT, cusum_arl, mixture_log_lr
+from .sketch import QuantileSketch
+from .state import Alert, StateStore
 from .stream import DDM, EWMA, PageHinkley, WindowResult, first_alert, scan
 from .text import dominant_script, features, vocabulary
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "EPS", "psi", "categorical_psi", "ks_stat", "ks_test", "status", "report", "wasserstein", "jensen_shannon", "chi_square", "chi2_sf",
     "kolmogorov_sf", "psi_noise_floor", "psi_pvalue", "two_proportion_p", "bh_adjust", "binomial_sf", "range_exceed_p", "quantile_edges",
     "Baseline", "NumericBaseline", "CategoricalBaseline", "fit_numeric", "fit_categorical", "infer_kind",
     "Policy", "FeatureDrift", "DriftReport", "check", "assess", "read_rows",
+    "QuantileSketch", "MixtureSPRT", "Cusum", "cusum_arl", "mixture_log_lr", "StateStore", "Alert", "Evaluation", "evaluate",
     "PageHinkley", "DDM", "EWMA", "scan", "first_alert", "WindowResult", "features", "dominant_script", "vocabulary", "__version__",
 ]

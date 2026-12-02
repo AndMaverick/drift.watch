@@ -64,6 +64,30 @@ Read it top to bottom. `prompt.script` says what changed (a script the baseline 
 - **Streaming detectors.** `PageHinkley` (with `calibrated(sd, shift, false_alarm)` that sets the thresholds from your data's scale: about 22 values to catch a one sigma shift, more than 15,000 between false alarms), `DDM` for an error rate stream when you have labels, and `EWMA` control charts. `scan` slides a window over ordered data and reports where drift started.
 - **Baselines are data.** `Baseline.save` writes compact JSON: exact bin edges and shares, a 1,000-point quantile summary, category counts, an optional vocabulary. Identifier like columns are skipped and listed, low cardinality integer columns (a 0/1 label, a 1 to 5 rating) are treated as categorical, and `kinds={"col": "numeric"}` overrides.
 
+## Sketches, sequential tests and durable state (0.3.0)
+
+Three engine pieces for monitoring that runs for months. All are standard library only.
+
+```python
+from drift_watch import QuantileSketch, MixtureSPRT, StateStore
+
+sk = QuantileSketch(k=128)               # mergeable quantile sketch, bounded memory
+sk.extend(values); sk.merge(other_shard)
+sk.quantile(0.99), sk.error_bound()      # error_bound: worst case rank error in observations, valid for any input order and merge tree
+
+test = MixtureSPRT(mu0=0.0, sd=1.0, alpha=0.01)   # look after every value, false alarm probability stays <= alpha (Ville)
+if test.update(x): ...                   # test.e_value and test.p_value are always valid evidence
+
+st = StateStore("monitor.db")            # SQLite WAL; sketch, test state, offset and alerts commit in one transaction
+st.create("latency", mu0=0.0, sd=1.0, cooldown=500)
+st.observe("latency", batch)             # after a crash, st.offset("latency") says where to resume; the result is bit identical
+```
+
+- `drift_watch/sketch.py`: compactor sketch. Every compaction adds its weight to a running worst case bound, so the guarantee is checked against brute force in the tests, including sorted, reversed and heavily tied input and a skewed merge tree. The bound is conservative: in `benchmarks/bench_sketch.py` the observed rank error was 5 to 20 times smaller than the proven bound.
+- `drift_watch/sequential.py`: mixture SPRT (closed form checked against numerical integration, false alarm rate checked by seeded simulation with continuous peeking) and CUSUM, with a numerical average run length (Brook and Evans) checked against tabulated values and simulation.
+- `drift_watch/state.py`: durable per stream state with alert cooldown. A SIGKILL test kills a worker repeatedly mid ingestion and requires the final state to equal an uninterrupted run exactly.
+- `drift_watch/evaluate.py` and `python -m drift_watch evaluate --detector mixture|cusum|page-hinkley|ewma --shift 1.0`: replay simulated streams with a known change point and report false alarm streams and detection delay.
+
 ## Command line
 
 ```
@@ -71,6 +95,7 @@ python -m drift_watch fit DATA --out baseline.json [--columns a,b] [--text promp
 python -m drift_watch check baseline.json DATA [--fail-on watch|alert|never] [--json|--markdown] [--alpha 0.05] [--min-samples 30]
 python -m drift_watch scan baseline.json DATA --column score --window 200
 python -m drift_watch show baseline.json
+python -m drift_watch evaluate --detector mixture --shift 1.0 --streams 300 --seed 7
 ```
 
 Input is JSON Lines, a JSON array of objects, or CSV. The 0.1 release's `psi`, `categorical_psi`, `ks_stat`, `status` and `report` still work as before.
@@ -87,10 +112,10 @@ Input is JSON Lines, a JSON array of objects, or CSV. The 0.1 release's `psi`, `
 ## Tests
 
 ```
-python -m unittest discover -s tests -t . -v
+python -m pytest -q tests
 ```
 
-66 tests, including simulation checks of the p value calibration, the noise floor and the false alarm rate. Ruff and mypy strict run in CI on Python 3.10 to 3.13.
+Including simulation checks of the p value calibration, the noise floor and the false alarm rate. Ruff and mypy strict run in CI on Python 3.10 to 3.13.
 
 **Related repositories:** [eval.forge](https://github.com/AndMaverick/eval.forge) asks whether a score change is real before you ship. [mao-framework](https://github.com/AndMaverick/mao-framework) has a smaller module, `mao.assure`, with drift statistics and an incident register.
 
