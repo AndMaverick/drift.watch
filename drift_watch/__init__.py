@@ -8,6 +8,7 @@ streaming change detectors, and a CLI whose exit code can gate a pipeline.
 from __future__ import annotations
 
 from .baseline import Baseline, CategoricalBaseline, NumericBaseline, fit_categorical, fit_numeric, infer_kind
+from .evaluate import Evaluation, evaluate
 from .io import read_rows
 from .measures import (
     EPS,
@@ -31,7 +32,6 @@ from .measures import (
     wasserstein,
 )
 from .monitor import DriftReport, FeatureDrift, Policy, assess, check
-from .evaluate import Evaluation, evaluate
 from .sequential import Cusum, MixtureSPRT, cusum_arl, mixture_log_lr
 from .sketch import QuantileSketch
 from .state import Alert, StateStore

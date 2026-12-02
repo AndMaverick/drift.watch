@@ -8,7 +8,6 @@ reports that sum, it holds for every input order and every merge tree, and the t
 """
 from __future__ import annotations
 
-import bisect
 import json
 import random
 from collections.abc import Iterable

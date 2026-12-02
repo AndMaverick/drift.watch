@@ -10,7 +10,8 @@ from drift_watch.state import StateStore
 
 
 def main() -> None:
-    print("load:", open("/proc/loadavg").read().strip())
+    with open("/proc/loadavg") as f:
+        print("load:", f.read().strip())
     rng = random.Random(1)
     n = 200_000
     vals = [rng.gauss(0, 1) for _ in range(n)]

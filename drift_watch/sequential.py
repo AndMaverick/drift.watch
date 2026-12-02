@@ -71,11 +71,14 @@ class Cusum:
         return False
 
 
+def _nrm(z: float) -> float:
+    return 0.5 * math.erfc(-z / math.sqrt(2))
+
+
 def cusum_arl(k: float, h: float, mean: float = 0.0, cells: int = 400) -> float:
     """Average run length of the one sided CUSUM for N(mean, 1) input, by the Brook and Evans Markov chain on ``cells`` states.
     A numerical reference, accurate to a fraction of a percent for the default grid."""
     w = h / cells
-    nrm = lambda z: 0.5 * math.erfc(-z / math.sqrt(2))  # noqa: E731
     size = cells
     a = [[0.0] * size for _ in range(size)]
     for i in range(size):
@@ -83,9 +86,9 @@ def cusum_arl(k: float, h: float, mean: float = 0.0, cells: int = 400) -> float:
         for j in range(size):
             lo, hi = (0.0 if j == 0 else j * w - ci + k), (j + 1) * w - ci + k
             if j == 0:
-                a[i][j] = nrm(hi - mean)
+                a[i][j] = _nrm(hi - mean)
             else:
-                a[i][j] = nrm(hi - mean) - nrm(lo - mean)
+                a[i][j] = _nrm(hi - mean) - _nrm(lo - mean)
     # solve (I - A) L = 1 by Gaussian elimination
     m = [[(1.0 if i == j else 0.0) - a[i][j] for j in range(size)] + [1.0] for i in range(size)]
     for c in range(size):

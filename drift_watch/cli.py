@@ -63,10 +63,10 @@ def main(argv: list[str] | None = None) -> int:
 
         makers = {"mixture": lambda: MixtureSPRT(0.0, 1.0, alpha=0.01), "cusum": lambda: Cusum(0.0, 1.0, shift=max(args.shift, 0.5), h=5.0),
                   "page-hinkley": lambda: PageHinkley.calibrated(1.0, max(args.shift, 0.5)), "ewma": lambda: EWMA(0.0, 1.0)}
-        r = evaluate(makers[args.detector], args.streams, args.length, args.change_at, args.shift, args.seed)
-        print(f"{args.detector}: {r.streams} streams, change at {r.change_at}, shift {r.shift:g} sd")
-        print(f"false alarm streams {r.false_alarm_streams} ({r.false_alarm_rate:.1%}), detected {r.detected}, missed {r.missed}, "
-              f"delay mean {r.mean_delay:.1f} median {r.median_delay:g}")
+        res = evaluate(makers[args.detector], args.streams, args.length, args.change_at, args.shift, args.seed)
+        print(f"{args.detector}: {res.streams} streams, change at {res.change_at}, shift {res.shift:g} sd")
+        print(f"false alarm streams {res.false_alarm_streams} ({res.false_alarm_rate:.1%}), detected {res.detected}, missed {res.missed}, "
+              f"delay mean {res.mean_delay:.1f} median {res.median_delay:g}")
         return 0
     try:
         if args.cmd == "fit":

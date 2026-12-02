@@ -13,6 +13,7 @@ import sqlite3
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 from .sequential import MixtureSPRT
 from .sketch import QuantileSketch
@@ -58,7 +59,7 @@ class StateStore:
             self._db.execute("INSERT INTO streams(name, offset, sketch, test, config) VALUES(?,?,?,?,?)",
                              (name, 0, QuantileSketch(k, seed).to_json(), json.dumps({"n": test.n, "s": test.s}), json.dumps(cfg)))
 
-    def _load(self, name: str):
+    def _load(self, name: str) -> tuple[int, QuantileSketch, MixtureSPRT, int | None, int, dict[str, Any]]:
         row = self._db.execute("SELECT offset, sketch, test, last_alert, suppressed, config FROM streams WHERE name=?", (name,)).fetchone()
         if row is None:
             raise KeyError(name)
